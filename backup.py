@@ -12,8 +12,7 @@ class Backup(object):
     """
     _BACKUP_PRG = 'robocopy.exe'
     _PARAMETERS = [
-            '/E',
-            '/R:0',
+            '/MIR',
             '/XJ',
     ] 
 
@@ -35,8 +34,19 @@ class Backup(object):
         self._log_dir = args.log_dir
         self._log_filename = os.path.join(args.log_dir, 'backup_{}.log'.format(self._date_now.strftime('%m_%d_%Y')))
 
-        self._backup_list = args.backup_list
-        self._backup_dirs = []
+        if args.backup_dir is None:
+            self._backup_list = args.backup_list
+            self._backup_dirs = []
+
+        if args.backup_list is None:
+            self._backup_list = None
+            self._backup_dirs = [args.backup_dir]
+
+        if args.verbose:
+            self._verbose = True
+        else:
+            self._verbose = False
+
 
     def _copy_dir(self, item):
         """
@@ -64,21 +74,28 @@ class Backup(object):
             cmd.extend(to_copy)
             cmd.extend(self._PARAMETERS)
 
+        cmd.extend(['/XF'])
+        cmd.extend(['parent.lock'])
+
         if os.path.isfile(self._log_filename):
             cmd.extend(['/LOG+:{}'.format(self._log_filename)])
         else:
             cmd.extend(['/LOG:{}'.format(self._log_filename)])
-        
+
+        if self._verbose:
+            print(' '.join(cmd))
+            return
+
         try:
             subprocess.check_call(cmd)
         except subprocess.CalledProcessError as err:
             if err.returncode in {0,1,2,3}:
-                print 'Ok.'
+                print('Ok.')
                 return
-            print 'COPYERROR: {}'.format(err.returncode)
-            print '   Check logfile {}'.format(self._log_filename)
+            print (f'COPYERROR: {err.returncode}')
+            print (f'   Check logfile {self._log_filename}')
 
-        print 'Ok.'
+        print ('Ok.')
 
     def _read_file_list(self):
         """
@@ -95,10 +112,11 @@ class Backup(object):
         if not os.path.isdir(self._log_dir):
             os.makedirs(self._log_dir)
 
-        self._backup_dirs = self._read_file_list()
+        if not self._backup_dirs:
+            self._backup_dirs = self._read_file_list()
 
         for directory in self._backup_dirs:
-            print 'Now processing {}'.format(directory)
+            print (f'Now processing {directory}')
             self._copy_dir(directory)
 
 def process_arguments():
@@ -110,7 +128,10 @@ def process_arguments():
     parser.add_argument('--source-dir', dest='source_dir', required=True, default=None)
     parser.add_argument('--target-dir', dest='target_dir', required=True, default=None)
     parser.add_argument('--log-dir', dest='log_dir', required=True, default=None)
-    parser.add_argument('--backup-list', dest='backup_list', required=True, default=None)
+    parser.add_argument('-v', dest='verbose', required=False, action='store_true')
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('--backup-list', dest='backup_list', default=None)
+    group.add_argument('--backup-dir', dest='backup_dir', default=None)
 
     return(parser.parse_args())
 

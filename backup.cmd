@@ -2,7 +2,7 @@
 echo Bitte Diskettenlaufwerk einstecken
 Pause
 if not exist y:\bin_da.txt goto ellol
-call c:\python27\python c:\apps\backup.py --source-dir c:\users\mutti --target-dir y:\mutti --log-dir c:\logs --backup-list c:\apps\backup_list.txt
+call c:\apps\python39\python c:\apps\backup.py --source-dir c:\users\mutti --target-dir y:\mutti --log-dir c:\logs --backup-list c:\apps\backup_list.txt
 echo Fertig
 goto end
 :ellol
