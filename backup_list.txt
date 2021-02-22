@@ -1,0 +1,4 @@
+documents
+pictures
+AppData\\Roaming\\Thunderbird
+AppData\\Roaming\\Mozilla\\Firefox

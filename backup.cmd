@@ -2,10 +2,7 @@
 echo Bitte Diskettenlaufwerk einstecken
 Pause
 if not exist y:\bin_da.txt goto ellol
-robocopy c:\users\mutti\documents y:\mutti\documents *.* /E /R:0 /XJ /log:y:\rcopy_mutti.log
-rem robocopy c:\xampp y:\xampp *.* /E /R:0 /XJ /log:y:\rcopy_xampp.log
-rem robocopy c:\www y:\www *.* /E /R:0 /XJ /log:y:\rcopy_www.log
-
+call c:\python27\python c:\apps\backup.py --source-dir c:\users\mutti --target-dir y:\mutti --log-dir c:\logs --backup-list c:\apps\backup_list.txt
 echo Fertig
 goto end
 :ellol
