@@ -4,7 +4,7 @@ import argparse
 import os
 import subprocess
 import datetime
-
+import yaml
 
 class Backup(object):
     """
@@ -14,7 +14,7 @@ class Backup(object):
     _PARAMETERS = [
             '/MIR',
             '/XJ',
-    ] 
+    ]
 
     _FILE_PARAMETERS = [
      ]
@@ -27,20 +27,19 @@ class Backup(object):
         """
 
         super(Backup, self).__init__()
-        self._source_path = args.source_dir
-        self._target_path = args.target_dir
+        self._source_dir = args.source_dir
+        self._target_dir = args.target_dir
 
-        self._date_now = datetime.datetime.now()
         self._log_dir = args.log_dir
-        self._log_filename = os.path.join(args.log_dir, 'backup_{}.log'.format(self._date_now.strftime('%m_%d_%Y')))
+        self._log_filename = os.path.join(args.log_dir, 'backup_{}.log'.format(datetime.datetime.now().strftime('%m_%d_%Y')))
 
         if args.backup_dir is None:
             self._backup_list = args.backup_list
-            self._backup_dirs = []
+            self._backup_dirs = {}
 
         if args.backup_list is None:
             self._backup_list = None
-            self._backup_dirs = [args.backup_dir]
+            self._backup_dirs = {args.backup_dir: ""}
 
         if args.verbose:
             self._verbose = True
@@ -48,34 +47,37 @@ class Backup(object):
             self._verbose = False
 
 
-    def _copy_dir(self, item):
+    def _copy_dir(self, item, exclude):
         """
         copy item to target
         """
         cmd = [
             self._BACKUP_PRG
         ]
-        
+
+        source = os.path.join(self._source_dir, item)
+        target = os.path.join(self._target_dir, item)
+        items = self._FILES
+        param = self._PARAMETERS
+
+        if os.path.isfile(source):
+            source = self._source_dir
+            target = self._target_dir
+            items = item
+            param = self._FILE_PARAMETERS
+
         to_copy = [
-            os.path.join(self._source_path, item),
-            os.path.join(self._target_path, item),
-            self._FILES
+            source,
+            target,
+            items
         ]
 
-        if os.path.isfile(os.path.join(self._source_path, item)):
-            to_copy = [
-                self._source_path,
-                self._target_path,
-                item
-            ]
-            cmd.extend(to_copy)
-            cmd.extend(self._FILE_PARAMETERS)
-        else: 
-            cmd.extend(to_copy)
-            cmd.extend(self._PARAMETERS)
+        cmd.extend(to_copy)
+        cmd.extend(param)
 
-        cmd.extend(['/XF'])
-        cmd.extend(['parent.lock'])
+        if exclude:
+            cmd.extend(['/XF'])
+            cmd.extend(exclude)
 
         if os.path.isfile(self._log_filename):
             cmd.extend(['/LOG+:{}'.format(self._log_filename)])
@@ -97,14 +99,13 @@ class Backup(object):
 
         print ('Ok.')
 
-    def _read_file_list(self):
+    def _read_yaml(self):
         """
         """
         with open(self._backup_list, 'r') as bf:
-                read_data = bf.read()
-        
-        if read_data:
-            return [line for line in read_data.splitlines()]
+            data = yaml.load(bf, Loader=yaml.FullLoader)
+
+        return data
 
     def backup(self):
         """
@@ -113,11 +114,11 @@ class Backup(object):
             os.makedirs(self._log_dir)
 
         if not self._backup_dirs:
-            self._backup_dirs = self._read_file_list()
+            self._backup_dirs = self._read_yaml()
 
-        for directory in self._backup_dirs:
+        for directory, exclude in self._backup_dirs.items():
             print (f'Now processing {directory}')
-            self._copy_dir(directory)
+            self._copy_dir(directory, exclude)
 
 def process_arguments():
     """
@@ -140,6 +141,11 @@ def main():
     entry point
     """
     args = process_arguments()
+
+    if args.backup_list and not os.path.isfile(args.backup_list):
+        print(f'Cannot find: {args.backup_list}')
+        return 1
+
     bckup = Backup(args)
     bckup.backup()
 

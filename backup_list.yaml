@@ -1,0 +1,7 @@
+---
+documents:
+pictures:
+AppData\Roaming\Thunderbird:
+    - parent.lock
+AppData\Roaming\Mozilla\Firefox:
+    - parent.lock
