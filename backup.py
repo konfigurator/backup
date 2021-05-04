@@ -12,7 +12,6 @@ class Backup(object):
     """
     _BACKUP_PRG = 'robocopy.exe'
     _PARAMETERS = [
-            '/MIR',
             '/XJ',
     ]
 
@@ -40,6 +39,11 @@ class Backup(object):
         if args.backup_list is None:
             self._backup_list = None
             self._backup_dirs = {args.backup_dir: ""}
+
+        if args.mirror:
+            self._PARAMETERS.extend(['/MIR'])
+        else:
+            self._PARAMETERS.extend(['/E'])
 
         if args.verbose:
             self._verbose = True
@@ -130,6 +134,7 @@ def process_arguments():
     parser.add_argument('--target-dir', dest='target_dir', required=True, default=None)
     parser.add_argument('--log-dir', dest='log_dir', required=True, default=None)
     parser.add_argument('-v', dest='verbose', required=False, action='store_true')
+    parser.add_argument('--mirror', dest='mirror', required=False, action='store_true')
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--backup-list', dest='backup_list', default=None)
     group.add_argument('--backup-dir', dest='backup_dir', default=None)
