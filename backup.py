@@ -32,8 +32,8 @@ class Backup(object):
 
         self._BACKUP_PRG = backup_prg
 
-        self._source_dir = args.source_dir
-        self._target_dir = args.target_dir
+        self._src_base_dir = args.source_dir
+        self._target_base_dir = args.target_dir
 
         self._log_dir = args.log_dir
         self._log_filename = os.path.join(args.log_dir, 'backup_{}.log'.format(datetime.datetime.now().strftime('%m_%d_%Y')))
@@ -57,22 +57,27 @@ class Backup(object):
             self._verbose = False
 
 
-    def _copy_dir(self, item, exclude):
+    def _copy_item(self, item, exclude):
         """
-        copy item to target
+        item can be a file or a directory
+        exclude is a list of files which are not copied
         """
-        cmd = [
-            self._BACKUP_PRG
-        ]
 
-        source = os.path.join(self._source_dir, item)
-        target = os.path.join(self._target_dir, item)
+        # if item is a directory the complete source path is
+        # src_base_dir + item (dito for target)
+        # items is the file wildcard
+
+        source = os.path.join(self._src_base_dir, item)
+        target = os.path.join(self._target_base_dir, item)
         items = self._FILES
         param = self._PARAMETERS
 
+        # if item is a file, source and target are the base dirs
+        # items is a single file to be copied
+
         if os.path.isfile(source):
-            source = self._source_dir
-            target = self._target_dir
+            source = self._src_base_dir
+            target = self._target_base_dir
             items = item
             param = self._FILE_PARAMETERS
 
@@ -80,6 +85,20 @@ class Backup(object):
             source,
             target,
             items
+        ]
+
+        cmd = self._build_cmd(to_copy, param, exclude)
+
+        if self._verbose:
+            print(' '.join(cmd))
+            return
+
+        self._execute_cmd(cmd)
+
+    def _build_cmd(self, to_copy, param, exclude):
+
+        cmd = [
+            self._BACKUP_PRG
         ]
 
         cmd.extend(to_copy)
@@ -94,10 +113,9 @@ class Backup(object):
         else:
             cmd.extend(['/LOG:{}'.format(self._log_filename)])
 
-        if self._verbose:
-            print(' '.join(cmd))
-            return
+        return cmd
 
+    def _execute_cmd(self, cmd):
         try:
             subprocess.check_call(cmd)
         except subprocess.CalledProcessError as err:
@@ -106,8 +124,6 @@ class Backup(object):
                 return
             print (f'COPYERROR: {err.returncode}')
             print (f'   Check logfile {self._log_filename}')
-
-        print ('Ok.')
 
     def _read_yaml(self):
         """
@@ -123,12 +139,13 @@ class Backup(object):
         if not os.path.isdir(self._log_dir):
             os.makedirs(self._log_dir)
 
+        # if the backup-dir parameter is omitted, read the yaml file
         if not self._backup_dirs:
             self._backup_dirs = self._read_yaml()
 
-        for directory, exclude in self._backup_dirs.items():
-            print (f'Now processing {directory}')
-            self._copy_dir(directory, exclude)
+        for item, exclude in self._backup_dirs.items():
+            print (f'Now processing {item}')
+            self._copy_item(item, exclude)
 
 def process_arguments():
     """
