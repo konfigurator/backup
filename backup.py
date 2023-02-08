@@ -5,12 +5,15 @@ import os
 import subprocess
 import datetime
 import yaml
+import shutil
+
+BACKUP_PRG = 'robocopy.exe'
 
 class Backup(object):
     """
     helper class for backups
     """
-    _BACKUP_PRG = 'robocopy.exe'
+    _BACKUP_PRG = ''
     _PARAMETERS = [
             '/XJ',
     ]
@@ -20,12 +23,15 @@ class Backup(object):
 
     _FILES = '*.*'
 
-    def __init__(self, args):
+    def __init__(self, backup_prg, args):
         """
         init class
         """
 
         super(Backup, self).__init__()
+
+        self._BACKUP_PRG = backup_prg
+
         self._source_dir = args.source_dir
         self._target_dir = args.target_dir
 
@@ -151,7 +157,11 @@ def main():
         print(f'Cannot find: {args.backup_list}')
         return 1
 
-    bckup = Backup(args)
+    if shutil.which(BACKUP_PRG) is None:
+        print(f'Cannot find backup program {BACKUP_PRG}')
+        return 1
+
+    bckup = Backup(BACKUP_PRG, args)
     bckup.backup()
 
 if __name__ == '__main__':
