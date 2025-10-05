@@ -6,8 +6,9 @@ import subprocess
 import datetime
 import yaml
 import shutil
+import platform
 
-BACKUP_PRG = 'robocopy.exe'
+BACKUP_PRG = { 'Linux': 'rsync', 'Darwin': 'rsync', 'Windows': 'robocopy.exe'}
 
 class Backup(object):
     """
@@ -168,17 +169,26 @@ def main():
     """
     entry point
     """
+
+    pf = platform.system()
+    print(f"Running on {pf}")
+
     args = process_arguments()
 
     if args.backup_list and not os.path.isfile(args.backup_list):
         print(f'Cannot find: {args.backup_list}')
         return 1
 
-    if shutil.which(BACKUP_PRG) is None:
-        print(f'Cannot find backup program {BACKUP_PRG}')
+    backup_app = BACKUP_PRG.get(pf)
+    if backup_app is None:
+        print(f"No valid app found for {pf}")
+        return 1
+    
+    if shutil.which(backup_app) is None:
+        print(f'Cannot find backup program {backup_app}')
         return 1
 
-    bckup = Backup(BACKUP_PRG, args)
+    bckup = Backup(backup_app, args)
     bckup.backup()
 
 if __name__ == '__main__':
